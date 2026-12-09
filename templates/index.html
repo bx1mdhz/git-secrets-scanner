@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Git Secrets Scanner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+<h1>Git Secrets Scanner <small>v1</small></h1>
+
+<div class="warning">
+⚠️ <strong>Legal warning:</strong> scan <strong>your own code only</strong>.
+This tool is read-only — it never changes a file and never sends anything
+anywhere. Findings are <strong>redacted</strong> (only the first/last few
+characters are shown). It contains no exploit code.
+</div>
+
+{% if message %}<div class="message">{{ message }}</div>{% endif %}
+
+<div class="card">
+  <h2>Scan a folder</h2>
+  <form action="{{ url_for('scan') }}" method="post">
+    <input type="text" name="path" placeholder="example: /home/user/my-project  or  C:\Users\user\my-project">
+    <button type="submit">Scan for secrets</button>
+  </form>
+  <form action="{{ url_for('scan') }}" method="post" style="display:inline">
+    <input type="hidden" name="demo" value="1">
+    <button type="submit">Try the demo repo</button>
+  </form>
+  <p class="sub">Skips .git, .venv, node_modules, images and other binary files. Max 5,000 files.</p>
+</div>
+
+{% if result %}
+<div class="card">
+  <h2>{{ result.path }} — Score: {{ result.score }}/100 (grade {{ result.grade }})</h2>
+  <p><strong>{{ result.verdict }}</strong></p>
+  <div class="bar-wrap"><div class="bar" style="width: {{ result.score }}%"></div></div>
+  <p class="sub">Files scanned: {{ result.files_scanned }} | Skipped: {{ result.skipped }} |
+     HIGH {{ result.high }} · MEDIUM {{ result.medium }} · LOW {{ result.low }}</p>
+  {% if result.findings %}
+  <table>
+    <tr><th>File</th><th>Line</th><th>Type</th><th>Severity</th><th>Match (redacted)</th></tr>
+    {% for f in result.findings %}
+    <tr>
+      <td>{{ f.file }}</td>
+      <td>{{ f.line }}</td>
+      <td>{{ f.type }}</td>
+      <td class="sev-{{ 'HIGH' if f.severity=='HIGH' else 'MEDIUM' if f.severity=='MEDIUM' else 'LOW' }}">{{ f.severity }}</td>
+      <td><code>{{ f.match }}</code></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  <p><a class="btn" href="{{ url_for('report', scan_id=scan_id) }}">Download Markdown report</a></p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Past scans ({{ stats.total }})</h2>
+  <p class="sub">Average score: {{ stats.average_score if stats.average_score is not none else '—' }} |
+     Scans with findings: {{ stats.dirty }}</p>
+  {% if history %}
+  <table>
+    <tr><th>#</th><th>Folder</th><th>Score</th><th>Grade</th><th>Files</th><th>When</th></tr>
+    {% for h in history %}
+    <tr>
+      <td><a href="{{ url_for('scan_detail', scan_id=h.id) }}">{{ h.id }}</a></td>
+      <td>{{ h.path }}</td>
+      <td>{{ h.score }}/100</td>
+      <td>{{ h.grade }}</td>
+      <td>{{ h.files_scanned }}</td>
+      <td>{{ h.created_at }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="sub">No scans yet — scan a folder or try the demo repo.</p>
+  {% endif %}
+</div>
+
+<footer class="signature">
+  <img src="{{ url_for('static', filename='signature.svg') }}" alt="KADIM Mohamed signature">
+  <p>BY: KADIM Mohamed</p>
+</footer>
+</main>
+</body>
+</html>
